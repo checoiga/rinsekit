@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rinsekit</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d2433; --muted: #5d6677; --line: #d9dde5;
+    --accent: #1f5fbf; --accent-soft: #e8f0fc; --ok: #1d7a43; --ok-soft: #e6f4ec;
+    --warn: #8a5a00; --warn-soft: #fff4dc; --bad: #b3261e; --bad-soft: #fdecea;
+    --radius: 8px; --gap: 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; }
+  header span { color: var(--muted); }
+  nav { display: flex; gap: 4px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { border: 0; background: none; padding: 12px 14px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  nav button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  nav button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { display: grid; grid-template-columns: minmax(340px, 460px) 1fr; gap: var(--gap); padding: var(--gap) 24px 48px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } #form-panel { position: static; max-height: none; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  #form-panel { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  .module-head h2 { margin: 0 0 2px; font-size: 18px; }
+  .module-head p { margin: 0 0 12px; color: var(--muted); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  button.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; color: var(--ink); }
+  button.btn:hover { border-color: var(--accent); }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 12px; padding: 10px 12px 4px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  legend label { font-weight: 600; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  fieldset.off > .field, fieldset.off > .list { display: none; }
+  .field { display: grid; grid-template-columns: 1fr 150px; gap: 2px 10px; align-items: center; margin-bottom: 8px; }
+  .field > label { font-size: 14px; }
+  .field .help { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: -2px; }
+  .field .err { grid-column: 1 / -1; font-size: 12.5px; color: var(--bad); }
+  .field.wide { grid-template-columns: 1fr; }
+  .input { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 6px; background: #fff; overflow: hidden; }
+  .input:focus-within { border-color: var(--accent); }
+  .input input, .input select { border: 0; padding: 6px 8px; font: inherit; width: 100%; min-width: 0; background: transparent; }
+  .input .unit { padding: 6px 8px; color: var(--muted); background: #f1f3f6; font-size: 13px; white-space: nowrap; display: flex; align-items: center; }
+  .field.invalid .input { border-color: var(--bad); background: var(--bad-soft); }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; min-height: 90px; resize: vertical; }
+  .field.invalid textarea { border-color: var(--bad); }
+  .check { display: flex; align-items: center; gap: 8px; }
+  .list-item { border: 1px dashed var(--line); border-radius: 6px; padding: 8px 10px 2px; margin-bottom: 10px; }
+  .list-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-height: 20px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .status.busy .dot { background: var(--accent); }
+  .status.error .dot { background: var(--bad); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: #fff; }
+  .card .label { font-size: 12.5px; color: var(--muted); }
+  .card .value { font-size: 19px; font-weight: 650; margin-top: 2px; overflow-wrap: anywhere; }
+  .card.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .card.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .card.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .alert { border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
+  .alert.warn { background: var(--warn-soft); border: 1px solid #e9c46a; }
+  .alert.bad { background: var(--bad-soft); border: 1px solid #f0a8a2; }
+  .alert ul { margin: 4px 0 0; padding-left: 20px; }
+  .alert h3 { margin: 0; font-size: 14px; }
+  .diagram svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; }
+  .report h2 { font-size: 17px; margin: 18px 0 6px; }
+  .report h3 { font-size: 15px; margin: 16px 0 6px; }
+  .report table { border-collapse: collapse; margin: 6px 0 12px; font-size: 14px; }
+  .report th, .report td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+  .report th { background: #f1f3f6; }
+  .report td:not(:first-child) { font-variant-numeric: tabular-nums; }
+  .report ul, .report ol { padding-left: 22px; }
+  .report .sub { list-style: circle; }
+  .report code, .report pre { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+  .results-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .results-head h2 { margin: 0; font-size: 18px; }
+  .sr { position: absolute; left: -9999px; }
+  @media print {
+    header nav, nav, #form-panel, .toolbar, .results-actions { display: none !important; }
+    main { display: block; padding: 0; }
+    .panel { border: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>rinsekit <small style="font-size:12px;font-weight:400;color:#888">v__VERSION__</small></h1>
+  <span>Engineering calculations for hydraulic systems and water treatment</span>
+</header>
+<nav id="tabs" role="tablist" aria-label="Calculation modules"></nav>
+<main>
+  <section id="form-panel" class="panel" aria-label="Inputs">
+    <div class="module-head"><h2 id="module-title"></h2><p id="module-sub"></p></div>
+    <div class="toolbar">
+      <select id="example-select" aria-label="Example"></select>
+      <button class="btn" id="load-example" type="button">Load example</button>
+      <button class="btn" id="reset" type="button" title="Clear the form">Reset</button>
+      <button class="btn primary" id="optimize" type="button" title="Search the pipe distance, number of pipes and jet directions again for the smallest pump (2–4 min)" hidden>Optimizador</button>
+    </div>
+    <form id="form" novalidate autocomplete="off"></form>
+  </section>
+  <section class="panel" aria-label="Results" aria-live="polite">
+    <div class="results-head">
+      <h2>Results</h2>
+      <div class="results-actions toolbar" style="margin:0">
+        <button class="btn" id="copy" type="button">Copy report</button>
+        <button class="btn" id="download" type="button">Download inputs (.toml)</button>
+        <button class="btn" id="print" type="button">Print</button>
+      </div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></div>
+    <div id="error"></div>
+    <div class="cards" id="cards"></div>
+    <div id="diagram" class="diagram"></div>
+    <div id="warnings"></div>
+    <div class="report" id="report"><p class="empty">Fill in the form or load an example. Results update as you type.</p></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Form schemas. Keys are paths in the configuration sent to the server, the
+// same structure as the TOML example files.
+// Field types: int, num, pct (shown in %, stored as a fraction), text,
+// select, bool, points (lines of "x, y").
+// ---------------------------------------------------------------------------
+const MATERIALS = ["pvc", "hdpe", "galvanized", "steel", "stainless"];
+
+const MODULES = {
+  rinse: {
+    tab: "Rinse designer", title: "Design an automatic rinse from how it is done by hand",
+    sub: "Give the height, conveyor speed, bar distances and the manual method. You get the nozzles, nozzles per bar, bar angles, pipe sizes and the pump flow and pressure to ask for.",
+    sections: [
+      { title: "Project", fields: [{ k: "name", l: "Name", t: "text", d: "Rinse design" }] },
+      { title: "Part and conveyor", fields: [
+        { k: "part.height_m", l: "Height to rinse", t: "num", u: "m", d: 0.9, min: 0.01 },
+        { k: "part.conveyor_speed_m_min", l: "Conveyor speed", t: "num", u: "m/min", opt: true, min: 0.01, h: "Leave empty: rinsekit suggests it from the hand rinse time + the margin below" },
+        { k: "part.rinse_time_margin_pct", l: "Extra rinse time over the hand rinse", t: "num", u: "%", d: 25, min: 0, h: "Each part stays under the spray the hand rinse time + this %" },
+        { k: "part.width_m", l: "Part width (along travel)", t: "num", u: "m", opt: true, h: "Sets the conveyor speed. Empty: hand-rinsed area ÷ height" },
+        { k: "part.pitch_m", l: "Distance between parts", t: "num", u: "m", opt: true },
+        { k: "part.max_temperature_c", l: "Max. part temperature", t: "num", u: "°C", opt: true, h: "For plastic parts that deform" },
+      ]},
+      { title: "Bars", fields: [
+        { k: "bars.distance_min_m", l: "Distance from the bars to the part face", t: "num", u: "m", opt: true, min: 0.01, h: "Empty: rinsekit finds it (smallest pump). The Optimizador button searches again with your other inputs" },
+        { k: "bars.sides", l: "Sides to rinse", t: "select", o: [["1", "one side"], ["2", "both sides"]], d: "1" },
+        { k: "bars.max_bars", l: "Jet directions", t: "int", d: 4, min: 1, h: "Groups of nozzles with their own angle, both sides together" },
+        { k: "bars.pipes_per_side", l: "Rigid pipes per side", t: "int", d: 2, min: 0, h: "Pipes that carry those nozzles (mixed angles on one pipe); 0 = one pipe per direction" },
+      ]},
+      { title: "Optimizador settings (search range for the pipe distance)", toggle: true, fields: [
+        { k: "search.distance_from_m", l: "Nearest pipe distance to try", t: "num", u: "m", d: 0.08, min: 0.02, h: "Multi-start + descent: moves the pipes and changes how many, keeps the least pump power" },
+        { k: "search.distance_to_m", l: "Farthest pipe distance to try", t: "num", u: "m", d: 0.35, min: 0.05 },
+        { k: "search.zones", l: "Zones to explore", t: "int", d: 4, min: 1, h: "Each zone gets its own random starts and descent" },
+        { k: "search.seed", l: "Random seed", t: "int", d: 1, min: 0, h: "Change it to check the result holds" },
+      ]},
+      { title: "Nozzles", fields: [
+        { k: "rules.rotary", l: "I can get rotary nozzles", t: "bool", d: false, h: "Off: only conventional quick-connect tips are recommended" },
+        { k: "rules.nozzle_line", l: "Nozzle line", t: "select", o: [["all", "let rinsekit recommend (all lines)"], ["qc", "quick-connect pressure-washer tips"], ["vj", "VeeJet H-VV / H-U (Spraying Systems, up to 35 bar)"], ["meg", "WashJet MEG (Spraying Systems, 20–275 bar)"]], d: "all" },
+        { k: "rules.nozzle_types", l: "Spray angle", t: "select", o: [["all", "let rinsekit choose"], ["5", "5° (MEG)"], ["15", "15° (yellow)"], ["25", "25° (green)"], ["40", "40° (white)"], ["50", "50° (VeeJet, MEG)"], ["65", "65° (black)"], ["80", "80° (VeeJet)"], ["110", "110° (VeeJet)"], ["rotary", "rotary (turbo) 20°"]], d: "all", h: "If you can't get one, pick another: everything is recalculated" },
+        { k: "rules.size", l: "Tip size", t: "select", o: [["auto", "choose for me"], ["1", "1 — tip 010, VeeJet/MEG 01 (0.38 L/min at 40 psi)"], ["1.5", "1.5 — tip 015, VeeJet/MEG 015 (0.57 L/min at 40 psi)"], ["2", "2 — tip 020, VeeJet/MEG 02 (0.76 L/min at 40 psi)"], ["2.5", "2.5 — tip 025, VeeJet/MEG 025 (0.95 L/min at 40 psi)"], ["3", "3 — tip 030, VeeJet/MEG 03 (1.14 L/min at 40 psi)"], ["3.5", "3.5 — tip 035, VeeJet/MEG 035 (1.32 L/min at 40 psi)"], ["4", "4 — tip 040, VeeJet/MEG 04 (1.51 L/min at 40 psi)"], ["4.5", "4.5 — tip 045, VeeJet/MEG 045 (1.70 L/min at 40 psi)"], ["5", "5 — tip 050, VeeJet/MEG 05 (1.89 L/min at 40 psi)"], ["5.5", "5.5 — tip 055, VeeJet/MEG 055 (2.08 L/min at 40 psi)"], ["6", "6 — tip 060, VeeJet/MEG 06 (2.27 L/min at 40 psi)"], ["6.5", "6.5 — tip 065, VeeJet/MEG 065 (2.46 L/min at 40 psi)"], ["7", "7 — tip 070, VeeJet/MEG 07 (2.65 L/min at 40 psi)"], ["8", "8 — tip 080, VeeJet/MEG 08 (3.03 L/min at 40 psi)"], ["9", "9 — tip 090, VeeJet/MEG 09 (3.41 L/min at 40 psi)"], ["10", "10 — tip 100, VeeJet/MEG 10 (3.79 L/min at 40 psi)"], ["12", "12 — tip 120, VeeJet/MEG 12 (4.54 L/min at 40 psi)"], ["15", "15 — tip 150, VeeJet/MEG 15 (5.68 L/min at 40 psi)"], ["20", "20 — tip 200, VeeJet/MEG 20 (7.57 L/min at 40 psi)"], ["25", "25 — tip 250, VeeJet/MEG 25 (9.46 L/min at 40 psi)"], ["30", "30 — tip 300, VeeJet/MEG 30 (11.36 L/min at 40 psi)"], ["40", "40 — tip 400, VeeJet/MEG 40 (15.14 L/min at 40 psi)"], ["50", "50 — tip 500, VeeJet/MEG 50 (18.93 L/min at 40 psi)"], ["60", "60 — tip 600, VeeJet/MEG 60 (22.71 L/min at 40 psi)"], ["80", "80 — tip 800, VeeJet/MEG 80 (30.28 L/min at 40 psi)"], ["100", "100 — tip 1000, VeeJet/MEG 100 (37.85 L/min at 40 psi)"]], d: "auto", h: "Same flow in every line: tip 25030 = VeeJet 2503 = MEG 2503" },
+        { k: "rules.bar_mode", l: "Bars", t: "select", o: [["fixed", "fixed (rigid pipes)"], ["oscillating", "oscillating"], ["auto", "try both"]], d: "fixed" },
+        { k: "rules.optimise", l: "Choose the layout with", t: "select", o: [["power", "least energy (medium pressure, more water)"], ["water", "least water (higher pressure, smaller tips)"]], d: "power" },
+      ]},
+      { title: "How it is done by hand", fields: [
+        { k: "manual_reference.pressure_bar", l: "Washer pressure", t: "num", u: "bar", d: 120, h: "1 bar = 14.5 psi" },
+        { k: "manual_reference.flow_lpm", l: "Washer flow", t: "num", u: "L/min", d: 12, h: "Best measured with a bucket and a stopwatch" },
+        { k: "manual_reference.seconds_per_part", l: "Rinse time per part", t: "num", u: "s", d: 40 },
+        { k: "manual_reference.area_m2", l: "Area rinsed per part", t: "num", u: "m²", d: 0.9 },
+        { k: "manual_reference.spray_angle_deg", l: "Lance nozzle angle", t: "num", u: "°", d: 0, h: "Tip colour: red 0°, yellow 15°, green 25°, white 40°, black 65°" },
+        { k: "manual_reference.distance_m", l: "Farthest distance that still cleans", t: "num", u: "m", d: 2.0, h: "Lance test on the hardest soil" },
+        { k: "manual_reference.fails_at_m", l: "Distance where it no longer cleans", t: "num", u: "m", d: 2.6, opt: true },
+      ]},
+      { title: "Second test, another tip at short range (calibrates the force lost in air)", toggle: true, fields: [
+        { k: "calibration_test.spray_angle_deg", l: "Tip angle", t: "num", u: "°", d: 40, h: "e.g. a white 40° tip, or a VeeJet 4015" },
+        { k: "calibration_test.flow_lpm", l: "Flow", t: "num", u: "L/min", d: 12 },
+        { k: "calibration_test.pressure_bar", l: "Pressure at the tip", t: "num", u: "bar", d: 20, h: "Gauge at the lance, or from the tip's flow table" },
+        { k: "calibration_test.cleans_at_m", l: "Farthest distance that still cleans", t: "num", u: "m", d: 0.35 },
+      ]},
+      { title: "Pocket in the part", toggle: true, on: true, fields: [
+        { k: "cavity.width_m", l: "Opening width", t: "num", u: "m", d: 0.25 },
+        { k: "cavity.depth_m", l: "Depth", t: "num", u: "m", d: 0.20 },
+      ]},
+      { title: "Pump and supply pipe", fields: [
+        { k: "pump.max_pressure_bar", l: "Highest pump pressure", t: "num", u: "bar", d: 150, h: "≤ 25 bar: multistage centrifugal; up to ~150 bar: plunger pump like a pressure washer" },
+        { k: "pump.margin", l: "Margin for the supplier", t: "pct", d: 0.1 },
+        { k: "pump.efficiency", l: "Pump efficiency", t: "pct", d: 0.7 },
+        { k: "pump.pump_type", l: "Pump type", t: "select", o: [["auto", "automatic (rinsekit chooses)"], ["multistage", "multistage centrifugal"], ["piston", "piston / plunger (positive displacement)"]], d: "auto", h: "The other kind is still shown as an alternative" },
+        { k: "pump.match_pump", l: "Match the nozzles to the chosen pump", t: "bool", d: true, h: "Re-sizes the tips so the multistage pump runs inside the nozzles' datasheet pressure range and your force window, without a speed drive" },
+        { k: "pump.pumps", l: "Pumps", t: "select", o: [["one", "one pump for all pipes"], ["per_pipe", "one smaller pump for each pipe"]], d: "one", h: "One pump per pipe: same pressure, the flow split between smaller pumps" },
+        { k: "supply_pipe.length_m", l: "Pipe length pump → bars", t: "num", u: "m", d: 6 },
+        { k: "supply_pipe.material", l: "Pipe material", t: "select", o: ["stainless", "pvc", "galvanized", "rubber_hose"], d: "stainless" },
+        { k: "supply_pipe.fittings_k", l: "Fittings (sum of K)", t: "num", d: 6 },
+      ]},
+      { title: "Design rules", toggle: true, fields: [
+        { k: "rules.dose_factor", l: "Water dose vs by hand", t: "num", u: "×", d: 1.0, h: "1 = at least the same litres per m²" },
+        { k: "rules.min_impact_bar", l: "Minimum impact, farthest surface", t: "num", u: "bar", d: 0, h: "0 = not a rule" },
+        { k: "rules.impact_factor", l: "Impact vs hand lance", t: "num", u: "×", d: 1, h: "1 = hit as hard as the lance; 0 = not a rule. Enter the lance's real tip angle" },
+        { k: "rules.impact_safety_pct", l: "Safety margin on jet force", t: "num", u: "%", d: 0, h: "Nozzles must hit this % harder than the hand lance (10 = 10 % more force). 0 = same force" },
+        { k: "rules.max_fan_distance_m", l: "Useful reach of a fan", t: "num", u: "m", d: 0.5, min: 0, h: "Nozzle to the edge of its fan on the farthest surface. Spraying Systems: 15–20 cm ideal, impact data at 30 cm; the sheet breaks up farther. 0 = no limit" },
+        { k: "rules.impact_max_pct", l: "Maximum margin on jet force", t: "num", u: "%", d: 0, h: "Upper limit: nozzles may hit at most this % harder than the lance (30 = no more than 30 %). 0 = no limit" },
+        { k: "rules.min_nozzle_pressure_bar", l: "Minimum nozzle pressure", t: "num", u: "bar", d: 10, h: "Jet speed for stuck soil: low-pressure sprays do not lift it. Adjust after a test" },
+        { k: "rules.max_overspray", l: "Water allowed off the part", t: "pct", d: 0.1, h: "Fans that spray past the part edges waste water" },
+        { k: "rules.air_attenuation_m", l: "Force lost in air (λ)", t: "num", u: "m", d: 3, h: "Force × e^(−distance/λ). Replaced by the second test when you enter it" },
+        { k: "rules.oscillation_stroke_m", l: "Oscillating bar stroke", t: "num", u: "m", d: 0.25, h: "0 = fixed bars only" },
+        { k: "rules.max_strokes_per_min", l: "Oscillation limit", t: "num", u: "strokes/min", d: 30 },
+      ]},
+    ],
+  },
+  spray: {
+    tab: "Spray rinse", title: "Conveyor spray wash or rinse station",
+    sub: "Nozzles, pump operating point, jet impact, pocket coverage and comparison with a manual lance.",
+    sections: [
+      { title: "Project", fields: [{ k: "name", l: "Name", t: "text", d: "Rinse station" }] },
+      { title: "Part and conveyor", fields: [
+        { k: "part.coverage_m", l: "Part height to cover", t: "num", u: "m", d: 1.0, min: 0.01, h: "Sets the bar length and the number of nozzles" },
+        { k: "part.conveyor_speed_m_min", l: "Conveyor speed", t: "num", u: "m/min", d: 1.5, min: 0.01 },
+        { k: "part.pitch_m", l: "Distance between parts", t: "num", u: "m", opt: true },
+        { k: "part.max_temperature_c", l: "Max. part temperature", t: "num", u: "°C", opt: true, h: "For plastic parts that deform" },
+      ]},
+      { title: "Spray bars", list: "bars", addLabel: "Add bar", min: 1, item: [
+        { k: "label", l: "Bar", t: "text", d: "straight" },
+        { k: "nozzle", l: "Nozzle", t: "text", d: "turbo:025:20", h: "hp:25030 · turbo:030:20 · iso:04 · orifice:1.2:40" },
+        { k: "distance_m", l: "Distance to the part", t: "num", u: "m", d: 0.15 },
+        { k: "tilt_deg", l: "Tilt along travel", t: "num", u: "°", d: 0 },
+        { k: "cross_tilt_deg", l: "Tilt along the bar", t: "num", u: "°", d: 0 },
+        { k: "count", l: "Nozzles", t: "int", opt: true, h: "Empty = enough for the overlap" },
+        { k: "overlap", l: "Overlap", t: "pct", d: 0.3 },
+        { k: "oscillating", l: "Oscillating bar", t: "bool", d: false },
+        { k: "feed", l: "Bar fed at", t: "select", o: [["end", "one end"], ["center", "the centre"]], d: "end" },
+        { k: "schedule", l: "Bar pipe schedule", t: "select", o: [["40", "schedule 40"], ["80", "schedule 80 (thicker wall)"]], d: "40" },
+        { k: "bar_diameter_mm", l: "Bar inside diameter", t: "num", u: "mm", opt: true, h: "Empty = choose the size; give one to check it" },
+      ]},
+      { title: "Pump", fields: [
+        { k: "pump.kind", l: "What do you want?", t: "select", o: [["design", "calculate the pump I need"], ["plunger", "check a plunger pump I have"], ["curve", "check a centrifugal pump (curve)"]], d: "design" },
+        { k: "pump.nozzle_pressure_bar", l: "Pressure at the nozzles", t: "num", u: "bar", d: 20, min: 0.1, show: ["pump.kind", "design"], h: "Within the nozzle's range (rotary nozzles need a minimum to spin)" },
+        { k: "pump.margin", l: "Margin for the supplier", t: "pct", d: 0.1, show: ["pump.kind", "design"] },
+        { k: "pump.pump_type", l: "Pump type", t: "select", o: [["auto", "automatic (rinsekit chooses)"], ["multistage", "multistage centrifugal"], ["piston", "piston / plunger (positive displacement)"]], d: "auto", h: "The other kind is still shown as an alternative", show: ["pump.kind", "design"] },
+        { k: "pump.name", l: "Pump", t: "text", d: "pump", show: ["pump.kind", "plunger"] },
+        { k: "pump.flow_lpm", l: "Flow", t: "num", u: "L/min", d: 40, show: ["pump.kind", "plunger"] },
+        { k: "pump.max_pressure_bar", l: "Max. pressure", t: "num", u: "bar", d: 150, show: ["pump.kind", "plunger"] },
+        { k: "pump.points_lpm_bar", l: "Curve", t: "points", h: "One point per line: flow L/min, pressure bar", d: [[0, 22], [40, 20], [80, 15], [120, 6]], show: ["pump.kind", "curve"] },
+        { k: "pump.name", l: "Pump", t: "text", d: "pump", show: ["pump.kind", "curve"] },
+        { k: "pump.efficiency", l: "Pump efficiency", t: "pct", d: 0.7, h: "For the motor estimate" },
+      ]},
+      { title: "Pipe from pump to bars", toggle: true, fields: [
+        { k: "pipe.length_m", l: "Length", t: "num", u: "m", d: 8 },
+        { k: "pipe.diameter_mm", l: "Inside diameter", t: "num", u: "mm", d: 19 },
+        { k: "pipe.material", l: "Material", t: "select", o: ["stainless", "pvc", "galvanized", "rubber_hose"], d: "stainless" },
+        { k: "pipe.fittings_k", l: "Fittings (sum of K)", t: "num", d: 6 },
+        { k: "pipe.rated_pressure_bar", l: "Rated pressure", t: "num", u: "bar", opt: true },
+      ]},
+      { title: "Manual lance for comparison", toggle: true, on: true, fields: [
+        { k: "manual_reference.pressure_bar", l: "Pressure", t: "num", u: "bar", d: 110 },
+        { k: "manual_reference.flow_lpm", l: "Flow", t: "num", u: "L/min", d: 5.7 },
+        { k: "manual_reference.seconds_per_part", l: "Time per part", t: "num", u: "s", d: 60 },
+        { k: "manual_reference.area_m2", l: "Area washed per part", t: "num", u: "m²", d: 1.2 },
+        { k: "manual_reference.spray_angle_deg", l: "Lance nozzle angle", t: "num", u: "°", d: 25 },
+        { k: "manual_reference.distance_m", l: "Lance distance", t: "num", u: "m", d: 2.0 },
+      ]},
+      { title: "Pocket in the part", toggle: true, on: true, fields: [
+        { k: "cavity.width_m", l: "Opening width", t: "num", u: "m", d: 0.25 },
+        { k: "cavity.depth_m", l: "Depth", t: "num", u: "m", d: 0.20 },
+      ]},
+      { title: "Heating", toggle: true, fields: [
+        { k: "heating.target_c", l: "Water temperature", t: "num", u: "°C", d: 55 },
+        { k: "heating.supply_c", l: "Supply temperature", t: "num", u: "°C", d: 20 },
+        { k: "heating.makeup_fraction", l: "Make-up water", t: "pct", d: 0.1 },
+      ]},
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined) n.append(kid);
+  return n;
+};
+const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+const setPath = (obj, path, value) => {
+  const keys = path.split("."); let o = obj;
+  keys.slice(0, -1).forEach(k => { if (typeof o[k] !== "object" || o[k] === null) o[k] = {}; o = o[k]; });
+  o[keys[keys.length - 1]] = value;
+};
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem("rinsekit:" + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("rinsekit:" + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+};
+let uid = 0;
+
+// ---------------------------------------------------------------------------
+// Form rendering
+// ---------------------------------------------------------------------------
+let current = "rinse";
+
+function fieldNode(f, value, fromCfg = false) {
+  const id = "f" + (++uid);
+  const wrap = el("div", { class: "field" + (f.t === "points" ? " wide" : ""), "data-key": f.k, "data-type": f.t });
+  if (f.show) wrap.dataset.show = JSON.stringify(f.show);
+  if (f.opt) wrap.dataset.opt = "1";
+  const label = el("label", { for: id }, f.l);
+  let control;
+  if (f.t === "select") {
+    control = el("select", { id });
+    for (const o of f.o) {
+      const [v, text] = Array.isArray(o) ? o : [o, o];
+      control.append(el("option", { value: v }, text));
+    }
+    control.value = value ?? f.d;
+    control = el("div", { class: "input" }, control);
+  } else if (f.t === "bool") {
+    const box = el("input", { id, type: "checkbox" });
+    box.checked = value ?? f.d ?? false;
+    wrap.append(el("div", { class: "check", style: "grid-column: 1 / -1" }, box, el("label", { for: id }, f.l)));
+    if (f.h) wrap.append(el("div", { class: "help" }, f.h));
+    return wrap;
+  } else if (f.t === "points") {
+    const pts = value ?? f.d ?? [];
+    control = el("textarea", { id, spellcheck: "false", "aria-describedby": id + "h" });
+    control.value = pts.map(p => p.join(", ")).join("\n");
+  } else {
+    const isNum = ["int", "num", "pct"].includes(f.t);
+    // From a loaded configuration an absent optional value means "not given".
+    let v = value ?? (fromCfg && f.opt ? "" : (f.d ?? ""));
+    if (f.t === "pct" && v !== "" && v !== undefined && v !== null) v = +(v * 100).toFixed(4);
+    const input = el("input", {
+      // Text with a numeric keypad: accepts "1,5" as well as "1.5".
+      id, type: "text", inputmode: isNum ? (f.t === "int" ? "numeric" : "decimal") : null,
+      "data-min": f.min ?? (isNum && f.t !== "num" ? 0 : null),
+      placeholder: f.opt ? "optional" : null, "aria-describedby": f.h ? id + "h" : null,
+    });
+    input.value = v ?? "";
+    const unit = f.t === "pct" ? "%" : f.u;
+    control = el("div", { class: "input" }, input, unit ? el("span", { class: "unit" }, unit) : null);
+  }
+  wrap.append(label, control);
+  if (f.h) wrap.append(el("div", { class: "help", id: id + "h" }, f.h));
+  return wrap;
+}
+
+function listItemNode(sec, values, index) {
+  const item = el("div", { class: "list-item" });
+  const head = el("div", { class: "list-item-head" },
+    el("span", {}, `${sec.title.replace(/s?\s*\(.*$/, "").replace(/s$/, "")} ${index + 1}`),
+    el("button", { type: "button", class: "link", onclick: () => { item.remove(); renumber(sec); onChange(); }, "aria-label": "Remove" }, "Remove"));
+  item.append(head);
+  for (const f of sec.item) item.append(fieldNode(f, values ? values[f.k] : undefined, !!values));
+  return item;
+}
+
+function renumber(sec) {
+  const list = $(`.list[data-list="${sec.list}"]`);
+  const items = [...list.querySelectorAll(":scope > .list-item")];
+  items.forEach((it, i) => { it.querySelector(".list-item-head span").textContent = it.querySelector(".list-item-head span").textContent.replace(/\d+$/, i + 1); });
+  const add = list.parentElement.querySelector(".add-item");
+  const removeButtons = list.querySelectorAll(".list-item-head .link");
+  removeButtons.forEach(b => { b.hidden = items.length <= (sec.min || 0); });
+  add.hidden = false;
+}
+
+function renderForm(cfg) {
+  const mod = MODULES[current];
+  const form = $("#form");
+  form.replaceChildren();
+  for (const sec of mod.sections) {
+    const fs = el("fieldset");
+    if (sec.toggle) {
+      const prefix = sec.fields[0].k.split(".")[0];
+      const on = cfg ? getPath(cfg, prefix) !== undefined : !!sec.on;
+      const id = "t" + (++uid);
+      const box = el("input", { type: "checkbox", id, "data-toggle": prefix });
+      box.checked = on;
+      box.addEventListener("change", () => { fs.classList.toggle("off", !box.checked); onChange(); });
+      fs.append(el("legend", {}, el("label", { for: id }, box, sec.title)));
+      if (!on) fs.classList.add("off");
+    } else {
+      fs.append(el("legend", {}, sec.title));
+    }
+    if (sec.list) {
+      const list = el("div", { class: "list", "data-list": sec.list });
+      const values = cfg ? (getPath(cfg, sec.list) || []) : [Object.fromEntries(sec.item.map(f => [f.k, f.d]))];
+      values.forEach((v, i) => list.append(listItemNode(sec, v, i)));
+      fs.append(list, el("button", { type: "button", class: "btn add-item", onclick: () => {
+        list.append(listItemNode(sec, null, list.children.length)); renumber(sec); onChange();
+        list.lastElementChild.querySelector("input, select, textarea").focus();
+      } }, "+ " + sec.addLabel));
+      form.append(fs);
+      renumber(sec);
+      continue;
+    }
+    for (const f of sec.fields) fs.append(fieldNode(f, cfg ? getPath(cfg, f.k) : undefined, !!cfg));
+    form.append(fs);
+  }
+  applyVisibility();
+}
+
+function applyVisibility() {
+  for (const node of document.querySelectorAll(".field[data-show]")) {
+    const [key, eq] = JSON.parse(node.dataset.show);
+    const ctl = document.querySelector(`.field[data-key="${key}"] select, .field[data-key="${key}"] input`);
+    node.hidden = !(ctl && ctl.value === eq);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reading the form → configuration, with inline validation
+// ---------------------------------------------------------------------------
+function readField(node) {
+  const type = node.dataset.type;
+  const err = node.querySelector(".err");
+  if (err) err.remove();
+  node.classList.remove("invalid");
+  const fail = (msg) => { node.classList.add("invalid"); node.append(el("div", { class: "err", role: "alert" }, msg)); throw new Error(msg); };
+  if (type === "bool") return node.querySelector("input").checked;
+  if (type === "select") return node.querySelector("select").value;
+  if (type === "points") {
+    const lines = node.querySelector("textarea").value.split("\n").map(s => s.trim()).filter(Boolean);
+    if (lines.length < 2) fail("Give at least two points");
+    return lines.map((line, i) => {
+      const nums = line.split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (nums.length !== 2 || nums.some(Number.isNaN)) fail(`Line ${i + 1}: write two numbers, e.g. "40, 54"`);
+      return nums;
+    });
+  }
+  const raw = node.querySelector("input").value.trim();
+  if (raw === "") {
+    if (node.dataset.opt) return undefined;
+    fail("Required");
+  }
+  if (type === "text") return raw;
+  const v = Number(raw.replace(",", "."));
+  if (Number.isNaN(v)) fail("Enter a number");
+  const min = node.querySelector("input").getAttribute("data-min");
+  if (min !== null && v < Number(min)) fail(`Must be at least ${min}`);
+  if (type === "int" && !Number.isInteger(v)) fail("Enter a whole number");
+  return type === "pct" ? v / 100 : v;
+}
+
+function readForm() {
+  const cfg = {};
+  let ok = true;
+  const mod = MODULES[current];
+  const fieldsets = [...$("#form").children];
+  mod.sections.forEach((sec, i) => {
+    const fs = fieldsets[i];
+    if (sec.toggle && fs.classList.contains("off")) return;
+    if (sec.list) {
+      const items = [];
+      for (const item of fs.querySelectorAll(".list-item")) {
+        const obj = {};
+        for (const node of item.querySelectorAll(".field")) {
+          try { const v = readField(node); if (v !== undefined) obj[node.dataset.key] = v; } catch { ok = false; }
+        }
+        items.push(obj);
+      }
+      setPath(cfg, sec.list, items);
+      return;
+    }
+    for (const node of fs.querySelectorAll(":scope > .field")) {
+      if (node.hidden) continue;
+      try { const v = readField(node); if (v !== undefined) setPath(cfg, node.dataset.key, v); } catch { ok = false; }
+    }
+  });
+  return ok ? cfg : null;
+}
+
+// ---------------------------------------------------------------------------
+// Calculation and results
+// ---------------------------------------------------------------------------
+let timer = null, seq = 0, lastReport = "";
+
+function setStatus(kind, text) {
+  const s = $("#status");
+  s.className = "status " + kind;
+  $("#status-text").textContent = text;
+}
+
+function onChange() {
+  applyVisibility();
+  clearTimeout(timer);
+  timer = setTimeout(calculate, 350);
+}
+
+async function calculate(optimize = false) {
+  const cfg = readForm();
+  if (!cfg) { setStatus("error", "Fix the highlighted fields"); return; }
+  store.set("cfg:" + current, cfg);
+  const mine = ++seq;
+  const searching = optimize || (current === "rinse" && !(cfg.bars && cfg.bars.distance_min_m));
+  if (optimize) cfg.optimize = true;
+  setStatus("busy", searching ? "Optimizing: trying many pipe positions, 2–4 minutes…" : "Calculating…");
+  try {
+    const res = await fetch("/api/" + current, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
+    const data = await res.json();
+    if (mine !== seq) return;  // a newer calculation is on its way
+    if (!res.ok) {
+      $("#error").replaceChildren(el("div", { class: "alert bad", role: "alert" }, el("h3", {}, "These inputs cannot be calculated"), el("div", {}, data.error)));
+      setStatus("error", "Check the inputs");
+      return;
+    }
+    $("#error").replaceChildren();
+    if (data.found) {
+      // write what the optimizer chose into the form, so the next changes start from it
+      for (const [k, v] of Object.entries(data.found)) {
+        const inp = document.querySelector(`.field[data-key="${k}"] input`);
+        if (inp) inp.value = v;
+      }
+      const saved = readForm();
+      if (saved) store.set("cfg:" + current, saved);
+    }
+    showResult(data);
+    setStatus("", "Updated " + new Date().toLocaleTimeString());
+  } catch (e) {
+    if (mine !== seq) return;
+    $("#error").replaceChildren(el("div", { class: "alert bad", role: "alert" }, el("h3", {}, "No connection to rinsekit"), el("div", {}, "Is `rinsekit gui` still running in the terminal?")));
+    setStatus("error", "Server not reachable");
+  }
+}
+
+function showResult(data) {
+  $("#cards").replaceChildren(...data.summary.map(c =>
+    el("div", { class: "card " + (c.status || "") }, el("div", { class: "label" }, c.label), el("div", { class: "value" }, c.value))));
+  $("#warnings").replaceChildren(...(data.warnings.length
+    ? [el("div", { class: "alert warn" }, el("h3", {}, `⚠ ${data.warnings.length} warning${data.warnings.length > 1 ? "s" : ""}`),
+        el("ul", {}, ...data.warnings.map(w => el("li", {}, w))))]
+    : []));
+  $("#diagram").innerHTML = data.diagram || "";
+  lastReport = data.report;
+  // Warnings already sit in the box above the report: do not repeat them.
+  const body = data.report.split(/\n## Warnings\n/)[0];
+  $("#report").innerHTML = markdown(body);
+}
+
+// Minimal Markdown for the reports: headings, tables, lists, bold, code.
+function markdown(md) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+  const out = []; const lines = md.split("\n"); let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      const buf = []; i++;
+      while (i < lines.length && !lines[i].startsWith("```")) buf.push(esc(lines[i++]));
+      out.push("<pre>" + buf.join("\n") + "</pre>"); i++; continue;
+    }
+    if (/^#{1,3} /.test(line)) { const n = line.match(/^#+/)[0].length; out.push(`<h${n + 1}>${inline(line.slice(n + 1))}</h${n + 1}>`); i++; continue; }
+    if (line.startsWith("|")) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      const cells = r => r.replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const body = rows.filter(r => !/^\|[\s:|-]+\|$/.test(r));
+      out.push("<table><thead><tr>" + cells(body[0]).map(c => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        body.slice(1).map(r => "<tr>" + cells(r).map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^(\s*)(- |\d+\. )/.test(line)) {
+      const ordered = /^\d+\. /.test(line);
+      const items = [];
+      while (i < lines.length && /^(\s*)(- |\d+\. )/.test(lines[i])) {
+        const sub = /^\s+/.test(lines[i]);
+        items.push(`<li${sub ? ' class="sub" style="margin-left:18px"' : ""}>${inline(lines[i].replace(/^\s*(- |\d+\. )/, ""))}</li>`);
+        i++;
+      }
+      out.push((ordered ? "<ol>" : "<ul>") + items.join("") + (ordered ? "</ol>" : "</ul>"));
+      continue;
+    }
+    if (line.trim() === "") { i++; continue; }
+    const para = [];
+    while (i < lines.length && lines[i].trim() !== "" && !/^(#|\||- |\d+\. |```)/.test(lines[i])) para.push(lines[i++]);
+    out.push("<p>" + inline(para.join(" ")) + "</p>");
+  }
+  return out.join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// TOML export (the same format as the example files)
+// ---------------------------------------------------------------------------
+function toToml(obj) {
+  const val = v => typeof v === "string" ? JSON.stringify(v) : Array.isArray(v) ? "[" + v.map(val).join(", ") + "]" : typeof v === "boolean" ? String(v) : String(v);
+  const isTable = v => v && typeof v === "object" && !Array.isArray(v);
+  const isTableArray = v => Array.isArray(v) && v.length && v.every(isTable);
+  const lines = [];
+  const emit = (o, path) => {
+    for (const [k, v] of Object.entries(o)) if (!isTable(v) && !isTableArray(v)) lines.push(`${k} = ${val(v)}`);
+    for (const [k, v] of Object.entries(o)) if (isTable(v)) { lines.push("", `[${path ? path + "." : ""}${k}]`); emit(v, (path ? path + "." : "") + k); }
+    for (const [k, v] of Object.entries(o)) if (isTableArray(v)) for (const item of v) { lines.push("", `[[${path ? path + "." : ""}${k}]]`); emit(item, (path ? path + "." : "") + k); }
+  };
+  emit(obj, "");
+  return lines.join("\n").trim() + "\n";
+}
+
+// ---------------------------------------------------------------------------
+// Tabs, examples, toolbar
+// ---------------------------------------------------------------------------
+let examples = {};
+
+function selectModule(name, focus = false) {
+  current = name;
+  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.module === name));
+  const mod = MODULES[name];
+  $("#module-title").textContent = mod.title;
+  $("#module-sub").textContent = mod.sub;
+  const sel = $("#example-select");
+  sel.replaceChildren(...(examples[name] || []).map(e => el("option", { value: e }, e.replace(/_/g, " "))));
+  $("#load-example").disabled = !(examples[name] || []).length;
+  $("#optimize").hidden = name !== "rinse";
+  sel.hidden = !(examples[name] || []).length;
+  $("#cards").replaceChildren(); $("#warnings").replaceChildren(); $("#error").replaceChildren(); $("#diagram").innerHTML = "";
+  $("#report").innerHTML = '<p class="empty">Calculating…</p>';
+  renderForm(store.get("cfg:" + name));
+  store.set("module", name);
+  history.replaceState(null, "", "#" + name);
+  if (focus) $("#form input, #form select")?.focus();
+  calculate();
+}
+
+async function loadExample() {
+  const name = $("#example-select").value;
+  const res = await fetch(`/api/example/${current}/${name}`);
+  if (!res.ok) return;
+  renderForm(await res.json());
+  calculate();
+}
+
+function init() {
+  const tabs = $("#tabs");
+  for (const [name, mod] of Object.entries(MODULES)) {
+    tabs.append(el("button", { type: "button", role: "tab", "data-module": name, onclick: () => selectModule(name, true) }, mod.tab));
+  }
+  $("#form").addEventListener("input", onChange);
+  $("#form").addEventListener("change", onChange);
+  $("#load-example").addEventListener("click", loadExample);
+  $("#optimize").addEventListener("click", () => { clearTimeout(timer); calculate(true); });
+  $("#reset").addEventListener("click", () => { store.set("cfg:" + current, null); renderForm(null); calculate(); });
+  $("#copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(lastReport); setStatus("", "Report copied"); } catch { setStatus("error", "Copy not allowed by the browser"); }
+  });
+  $("#download").addEventListener("click", () => {
+    const cfg = readForm();
+    if (!cfg) { setStatus("error", "Fix the highlighted fields first"); return; }
+    const a = el("a", { href: URL.createObjectURL(new Blob([toToml(cfg)], { type: "text/plain" })), download: `${current}.toml` });
+    document.body.append(a); a.click(); a.remove();
+  });
+  $("#print").addEventListener("click", () => window.print());
+  fetch("/api/examples").then(r => r.json()).then(e => { examples = e; }).catch(() => {}).finally(() => {
+    const start = location.hash.slice(1) in MODULES ? location.hash.slice(1) : (store.get("module") in MODULES ? store.get("module") : "rinse");
+    selectModule(start);
+  });
+}
+init();
+</script>
+</body>
+</html>
