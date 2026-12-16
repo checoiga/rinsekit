@@ -1,0 +1,61 @@
+# Illustrative brief (made-up data): rinse a hypothetical moulded plastic tray
+# on a conveyor after a wash stage. The designer picks the nozzles, the number
+# per bar, the bar angles, the pipe sizes and the pump duty.
+
+name = "Rinse design for a hypothetical plastic tray with a pocket"
+
+[part]
+height_m = 0.9               # height to rinse
+width_m = 1.0                # width along travel: sets the conveyor speed
+conveyor_speed_m_min = "auto"  # rinsekit suggests it: hand rinse time + margin
+rinse_time_margin_pct = 25     # each part under the spray ≥ hand time × 1.25
+pitch_m = 1.3
+max_temperature_c = 40       # plastic: no hot water
+
+[bars]
+distance_min_m = 0.12        # leave out (or "auto") to let rinsekit find it; with the 20 cm pocket the farthest surface is 32 cm
+sides = 1                    # only the front face needs rinsing
+max_bars = 4                 # jet directions: 2 tilted along travel, 2 along the pipe
+pipes_per_side = 2           # rigid pipes that carry them (4 nozzles each)
+
+[manual_reference]           # made-up reference test with a hand pressure washer
+pressure_bar = 120
+flow_lpm = 12
+seconds_per_part = 40
+area_m2 = 0.9
+spray_angle_deg = 0          # 0° tip
+distance_m = 2.0             # farthest distance where it still cleans
+fails_at_m = 2.6             # where it no longer cleans
+
+[cavity]                     # deepest pocket to rinse (optional)
+width_m = 0.25
+depth_m = 0.20
+
+[rules]                      # optional; these are the defaults
+dose_factor = 1.0            # dose ≥ manual dose × this
+min_impact_bar = 0.0         # force needed at the farthest surface; 0 = not a rule
+impact_factor = 1.0          # hit at least as hard as the hand lance
+impact_safety_pct = 0        # extra jet force over the lance, % (10 = 10 % harder, for margin)
+impact_max_pct = 0           # upper limit over the lance, % (0 = no limit)
+max_fan_distance_m = 0.5     # nozzle to the fan edge on the farthest surface (sheet breaks up farther)
+min_nozzle_pressure_bar = 10 # jet speed for stuck soil; adjust after a test
+air_attenuation_m = 3.0      # jet force lost in air; calibrate with a second test
+overlap = 0.3                # at the nearest distance
+max_overspray = 0.10         # at most 10 % of the water may miss the part
+rotary = false               # true only if you can buy rotary (turbo) nozzles
+nozzle_types = "all"         # "flat" = any conventional tip; "15", "25", "40", "65" = one angle; "rotary"
+optimise = "power"           # least energy; "water" = least flow
+size = "auto"                # or force a tip size, e.g. 3.0 (code 25030)
+bar_mode = "fixed"           # rigid pipes; "oscillating" or "auto" if you have moving bars
+
+[pump]
+pump_type = "auto"           # auto, multistage or piston (positive displacement)
+pumps = "one"                # "one" for all pipes, or "per_pipe": one smaller pump for each pipe
+max_pressure_bar = 150       # pressure-washer class plunger pump allowed
+margin = 0.10
+efficiency = 0.7             # typical best efficiency of a multistage pump
+
+[supply_pipe]
+length_m = 6
+material = "stainless"
+fittings_k = 6
