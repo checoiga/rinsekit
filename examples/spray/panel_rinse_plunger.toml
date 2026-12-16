@@ -1,0 +1,60 @@
+# Illustrative example (made-up data): the same part, rinsed with a plunger
+# pump feeding high-pressure flat fans on stainless bars. The hypothetical
+# part is plastic, so the rinse is cold.
+
+name = "Plunger pump + 26 high-pressure fans, fixed bars"
+
+[part]
+coverage_m = 1.0
+conveyor_speed_m_min = 1.5
+pitch_m = 1.5
+max_temperature_c = 40       # hypothetical plastic part
+
+[manual_reference]           # hypothetical hand lance, tip 2 m from the part
+pressure_bar = 110
+flow_lpm = 5.7
+seconds_per_part = 60
+area_m2 = 1.2
+spray_angle_deg = 25
+distance_m = 2.0
+
+[[bars]]
+label = "front, straight"
+face = "front"
+nozzle = "hp:40010"
+distance_m = 0.25
+overlap = 0.3
+
+[[bars]]
+label = "front, tilted upstream"
+face = "front"
+nozzle = "hp:25010"
+distance_m = 0.25
+tilt_deg = -35
+overlap = 0.2
+
+[[bars]]
+label = "front, tilted downstream"
+face = "front"
+nozzle = "hp:25010"
+distance_m = 0.25
+tilt_deg = 35
+overlap = 0.2
+
+[pump]
+kind = "plunger"
+name = "triplex plunger pump 40 L/min, 150 bar (illustrative)"
+flow_lpm = 40
+max_pressure_bar = 150
+efficiency = 0.85
+
+[pipe]
+length_m = 8
+diameter_mm = 19             # 3/4" high-pressure hose / stainless tube
+material = "stainless"
+fittings_k = 6.0
+rated_pressure_bar = 250
+
+[cavity]                     # hypothetical pocket in the part
+width_m = 0.30
+depth_m = 0.25

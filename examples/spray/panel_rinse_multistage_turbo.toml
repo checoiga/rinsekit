@@ -1,0 +1,77 @@
+# Illustrative example (made-up data): a hypothetical plastic part with deep
+# pockets, rinsed cold by a multistage centrifugal pump of the kind used for
+# reverse osmosis. This is about the best that pump type allows: few rotary
+# nozzles on oscillating bars, so the flow stays low and the pressure stays
+# near the top of the curve (~20 bar).
+
+name = "Multistage centrifugal (RO type) + 16 rotary nozzles, oscillating"
+
+[part]
+coverage_m = 1.0
+conveyor_speed_m_min = 1.5
+pitch_m = 1.5
+max_temperature_c = 40       # hypothetical plastic part
+
+[manual_reference]           # hypothetical hand lance, tip 2 m from the part
+pressure_bar = 110
+flow_lpm = 5.7
+seconds_per_part = 60
+area_m2 = 1.2
+spray_angle_deg = 25
+distance_m = 2.0
+
+[[bars]]
+label = "straight"
+nozzle = "turbo:025:20"
+distance_m = 0.15
+count = 4
+oscillating = true
+
+[[bars]]
+label = "tilted upstream"
+nozzle = "turbo:025:20"
+distance_m = 0.15
+tilt_deg = -35
+count = 3
+oscillating = true
+
+[[bars]]
+label = "tilted downstream"
+nozzle = "turbo:025:20"
+distance_m = 0.15
+tilt_deg = 35
+count = 3
+oscillating = true
+
+[[bars]]
+label = "tilted toward bar end A"
+nozzle = "turbo:025:20"
+distance_m = 0.15
+cross_tilt_deg = -35
+count = 3
+oscillating = true
+
+[[bars]]
+label = "tilted toward bar end B"
+nozzle = "turbo:025:20"
+distance_m = 0.15
+cross_tilt_deg = 35
+count = 3
+oscillating = true
+
+[pump]
+kind = "curve"
+name = "multistage centrifugal pump, RO type (illustrative curve)"
+points_lpm_bar = [[0, 22.0], [20, 21.5], [40, 20.0], [60, 18.0], [80, 15.0], [100, 11.0], [120, 6.0]]
+efficiency = 0.6
+
+[pipe]
+length_m = 8
+diameter_mm = 25             # 1" stainless
+material = "stainless"
+fittings_k = 6.0
+rated_pressure_bar = 25
+
+[cavity]                     # hypothetical pocket in the part
+width_m = 0.30
+depth_m = 0.25
